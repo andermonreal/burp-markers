@@ -21,7 +21,11 @@ Sustituye el flujo de "captura de pantalla + Flameshot + recuadro rojo": selecci
 
 ## Instalación
 
-### 1. Compilar el JAR
+### 1. Conseguir el JAR
+
+**Opción A: descargarlo.** Baja `burp-markers.jar` de la última versión en [Releases](https://github.com/andermonreal/burp-markers/releases/latest) y pasa al paso 2.
+
+**Opción B: compilarlo.**
 
 ```bash
 git clone https://github.com/andermonreal/burp-markers.git
@@ -38,7 +42,7 @@ El JAR queda en `build/libs/burp-markers.jar`.
 1. Abre Burp Suite.
 2. Ve a **Extensions → Installed → Add**.
 3. En *Extension type* elige **Java**.
-4. En *Extension file (.jar)* selecciona `build/libs/burp-markers.jar` y pulsa **Next**.
+4. En *Extension file (.jar)* selecciona `burp-markers.jar` y pulsa **Next**.
 5. En la pestaña *Output* debe aparecer `burp-markers cargada. N marcas guardadas…` y la pestaña *Errors* debe estar vacía.
 
 Para actualizar la extensión tras recompilar, en **Extensions → Installed** desmarca y vuelve a marcar la casilla *Loaded* de burp-markers. Las marcas no se pierden.
@@ -137,7 +141,6 @@ Como la marca va ligada al endpoint y no a la pestaña del Repeater (Burp no exp
 - [ ] Panel global con todas las marcas del proyecto y salto a cada petición.
 - [ ] Ruta JSON del campo marcado (`$.user.id`).
 - [ ] Exportar la petición marcada como imagen o HTML para el informe.
-- [ ] Publicar el JAR compilado en *Releases*.
 
 ## Aviso
 
