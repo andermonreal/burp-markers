@@ -1,0 +1,26 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.andermonreal'
+version = '0.1.0'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Burp proporciona la implementación en tiempo de ejecución: solo se usa para compilar.
+    compileOnly 'net.portswigger.burp.extensions:montoya-api:2026.7'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    // Bytecode Java 17: compila con cualquier JDK 17 o superior.
+    options.release = 17
+}
+
+jar {
+    // Nombre fijo del JAR, sin número de versión: build/libs/burp-markers.jar
+    archiveFileName = 'burp-markers.jar'
+}

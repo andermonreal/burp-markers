@@ -2,35 +2,26 @@
 
 Extensión de Burp Suite para **marcar de forma persistente** el payload o el campo vulnerable dentro de las peticiones y respuestas del Repeater.
 
-Sustituye el flujo de "captura de pantalla + Flameshot + recuadro rojo": seleccionas el texto, lo marcas, y la marca se queda guardada en el proyecto de Burp. Cuando vuelves a abrir la petición, el payload sigue señalado.
+Sustituye el flujo de "captura de pantalla + Flameshot + recuadro rojo": seleccionas el texto, lo marcas y la marca se queda guardada. Cuando vuelves a abrir la petición, el payload sigue recuadrado.
 
-> **Estado:** en desarrollo. Este README describe el funcionamiento previsto de la primera versión (v0.1). Las instrucciones de instalación y uso se irán ajustando según se implemente.
+![Pestaña Marks con dos payloads marcados](docs/marks-tab.png)
 
 ## Características (v0.1)
 
-- Marcar cualquier texto seleccionado en una petición o respuesta (un campo JSON, un parámetro, un payload).
-- Color por marca y nota opcional (por ejemplo, "error SQL en la respuesta").
-- Pestaña **Marks** en el editor de peticiones y respuestas, con las marcas resaltadas en un recuadro.
-- Las marcas se guardan en el proyecto de Burp y sobreviven al cerrar y reabrir.
-- Funciona en Repeater, y también en Proxy, Intruder y Logger donde Burp ofrezca el editor.
+- Marcar cualquier texto seleccionado en una petición o respuesta: un campo JSON, un parámetro, un payload, un error del servidor.
+- Color por marca, asociado a una severidad, y nota opcional.
+- Pestaña **Marks** en el editor de mensajes, con las marcas recuadradas y una lista de todas las del endpoint.
+- Las marcas se guardan y sobreviven al cerrar y reabrir Burp.
+- Funciona en Repeater, Proxy, Intruder, Logger y cualquier herramienta con editor de mensajes.
 
 ## Requisitos
 
-- Burp Suite Community o Professional **2023.1 o superior** (API Montoya).
-- Para compilar desde el código fuente: JDK 17 o superior y Gradle (el repo incluirá el wrapper `gradlew`).
+- Burp Suite Professional o Community **2023.1 o superior** (API Montoya).
+- Para compilar: **JDK 17 o superior**. No hace falta instalar Gradle, el repositorio incluye el wrapper `gradlew`.
 
 ## Instalación
 
-### Opción A: usar el JAR compilado
-
-1. Descarga `burp-markers.jar` desde la sección **Releases** del repositorio (cuando exista).
-2. Abre Burp Suite.
-3. Ve a **Extensions → Installed → Add**.
-4. En *Extension type* elige **Java**.
-5. En *Extension file (.jar)* selecciona `burp-markers.jar` y pulsa **Next**.
-6. Si todo ha ido bien, aparecerá en la lista como cargada, sin errores en la pestaña *Errors*.
-
-### Opción B: compilar desde el código fuente
+### 1. Compilar el JAR
 
 ```bash
 git clone https://github.com/andermonreal/burp-markers.git
@@ -38,35 +29,69 @@ cd burp-markers
 ./gradlew jar
 ```
 
-El JAR queda en `build/libs/burp-markers.jar`. Después, sigue los pasos 2 a 6 de la opción A.
+En Windows, usa `gradlew.bat jar`.
+
+El JAR queda en `build/libs/burp-markers.jar`.
+
+### 2. Cargarlo en Burp Suite
+
+1. Abre Burp Suite.
+2. Ve a **Extensions → Installed → Add**.
+3. En *Extension type* elige **Java**.
+4. En *Extension file (.jar)* selecciona `build/libs/burp-markers.jar` y pulsa **Next**.
+5. En la pestaña *Output* debe aparecer `burp-markers cargada. N marcas guardadas…` y la pestaña *Errors* debe estar vacía.
+
+Para actualizar la extensión tras recompilar, en **Extensions → Installed** desmarca y vuelve a marcar la casilla *Loaded* de burp-markers. Las marcas no se pierden.
 
 ## Guía de uso
 
 ### 1. Marcar un texto
 
-1. Abre una petición en el Repeater (o en cualquier otra herramienta con editor de mensajes).
-2. Selecciona el texto que quieres señalar, por ejemplo el valor de un campo JSON:
-   `"id": "1' OR 1=1--"`.
-3. Clic derecho → **burp-markers → Marcar selección**.
-4. Elige un color y, si quieres, escribe una nota.
+Desde el editor normal de Burp (*Pretty*, *Raw*…):
 
-La marca queda guardada en el proyecto.
+1. Abre una petición en el Repeater.
+2. Selecciona el texto que quieres señalar, por ejemplo el valor de un campo JSON: `1' OR 1=1-- -`.
+3. Clic derecho → **Extensions → burp-markers → Marcar selección**.
+4. Elige un color y, si quieres, escribe una nota. Pulsa **OK**.
+
+También puedes hacerlo desde la propia pestaña **Marks**: selecciona el texto y pulsa el botón **Marcar selección**.
 
 ### 2. Ver las marcas
 
 1. En el editor de la petición, abre la pestaña **Marks**, junto a *Pretty*, *Raw* y *Hex*.
-2. El texto marcado aparece resaltado con un recuadro del color elegido.
-3. Pasa el ratón por encima para ver la nota.
+2. Cada texto marcado aparece con un recuadro y un fondo del color elegido.
+3. Pasa el ratón por encima de una marca para ver su severidad y su nota.
+4. En la lista inferior aparecen todas las marcas del endpoint. Haz clic en una para desplazarte hasta ella.
 
-> **Importante:** Burp no permite pintar sobre su editor nativo. El resaltado se ve en la pestaña **Marks**, no en *Pretty* o *Raw*. Si Burp recuerda *Marks* como la última pestaña seleccionada, las siguientes peticiones se abrirán ahí.
+Dónde aparece la pestaña **Marks**:
 
-### 3. Quitar o cambiar una marca
+| Herramienta | Cuándo aparece |
+|-------------|----------------|
+| Repeater | Siempre, para poder marcar desde ella |
+| Proxy, Logger, Intruder, etc. | Solo si el endpoint tiene marcas, así se ve de un vistazo qué peticiones tienen hallazgos |
 
-- Clic derecho sobre el texto marcado → **burp-markers → Quitar marca** o **Editar marca**.
+> **Importante:** Burp no permite que una extensión pinte sobre su editor nativo. El resaltado se ve en la pestaña **Marks**, no en *Pretty* o *Raw*. Burp suele recordar la última pestaña seleccionada, así que si dejas *Marks* activa, las siguientes peticiones se abrirán ahí.
+
+### 3. Editar o quitar una marca
+
+- En la pestaña **Marks**: selecciona la marca en la lista y pulsa **Editar** o **Quitar**.
+- En el editor normal: coloca el cursor sobre el texto marcado (o selecciónalo), clic derecho → **Extensions → burp-markers → Editar marca** o **Quitar marca**.
+- Para limpiar un endpoint entero: **Extensions → burp-markers → Quitar todas las marcas de este endpoint**.
 
 ### 4. Marcar en la respuesta
 
-El procedimiento es el mismo en el editor de respuesta. Sirve para señalar la evidencia: el error del servidor, el payload reflejado, etc.
+El procedimiento es el mismo en el editor de respuesta. Sirve para señalar la evidencia: el error del servidor, el payload reflejado, un token filtrado, etc.
+
+### Colores
+
+| Color | Severidad sugerida |
+|-------|--------------------|
+| Rojo | Crítico |
+| Naranja | Alto |
+| Amarillo | Medio |
+| Verde | Bajo |
+| Azul | Informativo |
+| Morado | Otro |
 
 ## Cómo funciona por dentro
 
@@ -74,27 +99,45 @@ Cada marca guarda:
 
 | Campo | Descripción |
 |-------|-------------|
+| Ámbito | Host y puerto, método y ruta sin query string |
+| Parte | Petición o respuesta |
 | Texto marcado | El fragmento exacto seleccionado |
-| Contexto | Unos caracteres antes y después, para localizarlo sin ambigüedad |
-| Ámbito | Host, método y ruta de la petición |
+| Contexto | Hasta 32 caracteres antes y después, para localizarlo sin ambigüedad |
 | Color y nota | Los que elegiste al marcar |
 
-La extensión **no guarda posiciones**, sino contenido y contexto. Así, la marca se vuelve a encontrar aunque cambies otras partes de la petición. Se pierde solo si modificas el propio texto marcado.
+La extensión **no guarda posiciones**, sino contenido y contexto. Al abrir un mensaje busca todas las apariciones del texto y elige la que mejor encaja con el contexto guardado. Por eso:
 
-Las marcas se almacenan con la persistencia de extensiones de Burp, por lo que **van ligadas al proyecto**. Un proyecto temporal no las conserva al cerrarse.
+- La marca sigue apareciendo aunque cambies otras partes de la petición (cabeceras, cookies, otros parámetros).
+- Se pierde solo si modificas el propio texto marcado. En ese caso aparece en gris en la lista como *no encontrada en este mensaje*.
+- Si el texto marcado se repite (por ejemplo, un `1` en varios campos), se recuadra el que tenga el contexto correcto. Para textos muy cortos se exige que coincida parte del contexto, para no marcar coincidencias al azar.
 
-## Limitaciones conocidas
+Como la marca va ligada al endpoint y no a la pestaña del Repeater (Burp no expone un identificador estable por pestaña), aparecerá en cualquier petición a ese mismo endpoint que contenga el texto marcado.
 
-- El resaltado solo se ve en la pestaña **Marks**.
-- El Repeater no expone un identificador estable por pestaña, así que las marcas se asocian a la petición (host, método, ruta y contenido) y no a la pestaña.
-- Si el texto marcado aparece varias veces en la misma petición, se usa el contexto para distinguirlo.
+### Dónde se guardan
+
+| Edición | Almacenamiento |
+|---------|----------------|
+| Professional | Dentro del **proyecto de Burp**. Cada proyecto (cada auditoría) tiene sus propias marcas. Un proyecto temporal las pierde al cerrarse. |
+| Community | En las **preferencias de Burp** del usuario, porque Community no guarda proyectos en disco. Las marcas se comparten entre sesiones. |
+
+## Estructura del código
+
+| Clase | Función |
+|-------|---------|
+| `BurpMarkers` | Punto de entrada: registra el menú contextual y la pestaña Marks |
+| `MarksContextMenu` | Entradas del clic derecho |
+| `MarksEditor` | Pestaña Marks: texto con recuadros, lista y botones |
+| `MarkStore` | Almacén de marcas y persistencia |
+| `MarkLocator` | Vuelve a encontrar una marca a partir de su texto y su contexto |
+| `Mark`, `Scope`, `MarkColor` | Modelo de datos |
+| `Json`, `Messages` | Serialización y conversión de bytes y posiciones (UTF-8) |
 
 ## Hoja de ruta
 
-- [ ] Panel con todas las marcas del proyecto y salto a cada petición.
-- [ ] Colores predefinidos por tipo de vulnerabilidad (SQLi, XSS, IDOR…).
+- [ ] Panel global con todas las marcas del proyecto y salto a cada petición.
 - [ ] Ruta JSON del campo marcado (`$.user.id`).
 - [ ] Exportar la petición marcada como imagen o HTML para el informe.
+- [ ] Publicar el JAR compilado en *Releases*.
 
 ## Aviso
 
