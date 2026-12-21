@@ -67,7 +67,7 @@ Otras formas de marcar:
 - Clic derecho → **Extensions → burp-markers → Marcar selección** (o **Marca rápida**).
 - En la pestaña **Marks**: selecciona el texto y pulsa el botón **Marcar selección**.
 
-> Si alguno de los atajos choca con otro de Burp o de tu sistema, puedes cambiarlo en **Settings → User interface → Hotkeys**, donde aparecen como *burp-markers: marcar selección* y *burp-markers: marca rápida* (en versiones recientes de Burp).
+> Si alguno de los atajos choca con otro de Burp o de tu sistema, abre un *issue* en el repositorio para cambiarlo.
 
 ### 2. Ver las marcas
 
