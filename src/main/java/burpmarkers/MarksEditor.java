@@ -11,7 +11,11 @@ import burp.api.montoya.ui.editor.extension.EditorCreationContext;
 import burp.api.montoya.ui.editor.extension.ExtensionProvidedHttpRequestEditor;
 import burp.api.montoya.ui.editor.extension.ExtensionProvidedHttpResponseEditor;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
+import javax.swing.JCheckBox;
+import javax.swing.JComponent;
+import javax.swing.KeyStroke;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
@@ -42,6 +46,8 @@ import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
+import java.awt.Toolkit;
+import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Rectangle2D;
 import java.nio.charset.Charset;
@@ -76,7 +82,13 @@ final class MarksEditor implements ExtensionProvidedHttpRequestEditor, Extension
     private HttpRequestResponse current;
     private byte[] bytes = new byte[0];
     private String raw = "";
-    private String display = "";
+    /** Mensaje decodificado, sin formatear. */
+    private String decoded = "";
+    /** Texto mostrado (formateado o no) y correspondencia de posiciones. */
+    private PrettyText view = PrettyText.plain("");
+    /** Formatear JSON en la pestaña Marks. Se comparte entre pestañas durante la sesión. */
+    private static boolean formatJson = true;
+    private final JCheckBox formatBox = new JCheckBox("Formatear JSON", formatJson);
     private Charset charset = java.nio.charset.StandardCharsets.UTF_8;
 
     /** Marca junto con su posición actual en el texto mostrado (-1 si no se encuentra). */
@@ -143,7 +155,14 @@ final class MarksEditor implements ExtensionProvidedHttpRequestEditor, Extension
             }
         });
 
-        markButton.addActionListener(e -> markSelection());
+        markButton.addActionListener(e -> markSelection(false));
+        formatBox.addActionListener(e -> {
+            formatJson = formatBox.isSelected();
+            render();
+        });
+        // Los mismos atajos que en Pretty y Raw, también dentro de la pestaña Marks.
+        bindKey(MarkHotKeys.MARK, "burp-markers.mark", () -> markSelection(false));
+        bindKey(MarkHotKeys.QUICK_MARK, "burp-markers.quick", () -> markSelection(true));
         editButton.addActionListener(e -> {
             Located loc = list.getSelectedValue();
             if (loc != null)
@@ -164,6 +183,7 @@ final class MarksEditor implements ExtensionProvidedHttpRequestEditor, Extension
         toolbar.add(markButton);
         toolbar.add(editButton);
         toolbar.add(removeButton);
+        toolbar.add(formatBox);
         toolbar.add(status);
 
         JPanel bottom = new JPanel(new BorderLayout());
@@ -232,8 +252,8 @@ final class MarksEditor implements ExtensionProvidedHttpRequestEditor, Extension
         {
             return null;
         }
-        int bs = Messages.charToByte(display, s, charset);
-        int be = Messages.charToByte(display, e, charset);
+        int bs = Messages.charToByte(decoded, view.startToSource(s), charset);
+        int be = Messages.charToByte(decoded, view.endToSource(e), charset);
         byte[] sub = java.util.Arrays.copyOfRange(bytes, bs, be);
         return Selection.selection(ByteArray.byteArray(sub), bs, be);
     }
@@ -268,9 +288,11 @@ final class MarksEditor implements ExtensionProvidedHttpRequestEditor, Extension
         bytes = newBytes;
         raw = Messages.bytesToRaw(bytes);
         charset = Messages.displayCharset(bytes);
-        String decoded = new String(bytes, charset);
+        decoded = new String(bytes, charset);
+        formatBox.setSelected(formatJson);
+        view = PrettyText.of(decoded, formatJson);
         // Se sustituye \r por un espacio para conservar las posiciones sin mostrar caracteres raros.
-        display = decoded.replace('\r', ' ');
+        String display = view.text.replace('\r', ' ');
 
         int caret = textPane.getCaretPosition();
         DefaultStyledDocument doc = new DefaultStyledDocument();
@@ -290,8 +312,11 @@ final class MarksEditor implements ExtensionProvidedHttpRequestEditor, Extension
             int pos = MarkLocator.locate(raw, m);
             if (pos >= 0)
             {
-                int cs = Messages.byteToChar(bytes, pos, charset);
-                int ce = Messages.byteToChar(bytes, pos + m.text.length(), charset);
+                int ds = Messages.byteToChar(bytes, pos, charset);
+                int de = Messages.byteToChar(bytes, pos + m.text.length(), charset);
+                int cs = view.toView(ds);
+                // Fin = detrás del último carácter marcado (no incluye saltos de línea insertados).
+                int ce = de > ds ? view.toView(de - 1) + 1 : cs;
                 located.add(new Located(m, cs, ce));
             }
             else
@@ -338,23 +363,54 @@ final class MarksEditor implements ExtensionProvidedHttpRequestEditor, Extension
         updateButtons();
     }
 
-    private void markSelection()
+    private void markSelection(boolean quick)
     {
         int s = textPane.getSelectionStart();
         int e = textPane.getSelectionEnd();
         Scope scope = scope();
         if (s == e || scope == null)
         {
+            Toolkit.getDefaultToolkit().beep();
             return;
         }
-        int bs = Messages.charToByte(display, s, charset);
-        int be = Messages.charToByte(display, e, charset);
+        int bs = Messages.charToByte(decoded, view.startToSource(s), charset);
+        int be = Messages.charToByte(decoded, view.endToSource(e), charset);
+        if (be <= bs)
+        {
+            Toolkit.getDefaultToolkit().beep();
+            return;
+        }
+        if (quick)
+        {
+            store.add(Mark.fromSelection(scope, part, raw, bs, be, MarkDialog.lastColor(), ""));
+            return;
+        }
         String shown = new String(bytes, bs, be - bs, charset);
         MarkDialog.Result r = MarkDialog.show(root, "Nueva marca", shown, null, "");
         if (r != null)
         {
             store.add(Mark.fromSelection(scope, part, raw, bs, be, r.color(), r.note()));
         }
+    }
+
+    /** Asocia un atajo con formato de Burp ("Ctrl+Shift+M") a una acción dentro de la pestaña. */
+    private void bindKey(String burpKeys, String actionName, Runnable action)
+    {
+        KeyStroke ks = KeyStroke.getKeyStroke(burpKeys.replace("Ctrl", "ctrl").replace("Shift", "shift")
+                .replace("Alt", "alt").replace("+", " "));
+        if (ks == null)
+        {
+            return;
+        }
+        root.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(ks, actionName);
+        root.getActionMap().put(actionName, new AbstractAction()
+        {
+            @Override
+            public void actionPerformed(ActionEvent e)
+            {
+                action.run();
+            }
+        });
     }
 
     private void scrollTo(Located loc)

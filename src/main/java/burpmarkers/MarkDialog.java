@@ -30,6 +30,12 @@ final class MarkDialog
     {
     }
 
+    /** Último color elegido en el diálogo: lo usa la marca rápida. */
+    static MarkColor lastColor()
+    {
+        return lastColor;
+    }
+
     /** @return el resultado, o {@code null} si el usuario cancela. */
     static Result show(Component parent, String title, String markedText, MarkColor color, String note)
     {

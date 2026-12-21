@@ -1,16 +1,12 @@
 package burpmarkers;
 
 import burp.api.montoya.MontoyaApi;
-import burp.api.montoya.core.Range;
-import burp.api.montoya.http.message.HttpRequestResponse;
 import burp.api.montoya.ui.contextmenu.ContextMenuEvent;
 import burp.api.montoya.ui.contextmenu.ContextMenuItemsProvider;
-import burp.api.montoya.ui.contextmenu.MessageEditorHttpRequestResponse;
 
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import java.awt.Component;
-import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -30,51 +26,27 @@ final class MarksContextMenu implements ContextMenuItemsProvider
     @Override
     public List<Component> provideMenuItems(ContextMenuEvent event)
     {
-        Optional<MessageEditorHttpRequestResponse> editorOpt = event.messageEditorRequestResponse();
-        if (editorOpt.isEmpty())
+        Optional<EditorSelection> selOpt = event.messageEditorRequestResponse().flatMap(EditorSelection::of);
+        if (selOpt.isEmpty())
         {
             return List.of();
         }
-        MessageEditorHttpRequestResponse editor = editorOpt.get();
-        HttpRequestResponse rr = editor.requestResponse();
-        if (rr == null || rr.request() == null)
-        {
-            return List.of();
-        }
-
-        Mark.Part part = editor.selectionContext() == MessageEditorHttpRequestResponse.SelectionContext.RESPONSE
-                ? Mark.Part.RESPONSE
-                : Mark.Part.REQUEST;
-        byte[] bytes = part == Mark.Part.REQUEST
-                ? rr.request().toByteArray().getBytes()
-                : (rr.response() == null ? new byte[0] : rr.response().toByteArray().getBytes());
-        String raw = Messages.bytesToRaw(bytes);
-        Scope scope = Scope.of(rr.request());
-
-        Optional<Range> sel = editor.selectionOffsets()
-                .filter(r -> r.endIndexExclusive() > r.startIndexInclusive()
-                        && r.endIndexExclusive() <= bytes.length);
-        int selStart = sel.map(Range::startIndexInclusive).orElse(editor.caretPosition());
-        int selEnd = sel.map(Range::endIndexExclusive).orElse(editor.caretPosition());
-        Mark hit = findOverlapping(store.marksFor(scope, part), raw, selStart, selEnd);
+        EditorSelection sel = selOpt.get();
+        Scope scope = sel.scope();
+        Mark hit = findOverlapping(store.marksFor(scope, sel.part()), sel.raw(), sel.start(), sel.end());
 
         Component parent = api.userInterface().swingUtils().suiteFrame();
         List<Component> items = new ArrayList<>();
 
-        JMenuItem add = new JMenuItem("Marcar selección");
-        add.setEnabled(sel.isPresent());
-        add.addActionListener(e -> {
-            int s = sel.get().startIndexInclusive();
-            int en = sel.get().endIndexExclusive();
-            Charset cs = Messages.displayCharset(bytes);
-            String shown = new String(bytes, s, en - s, cs);
-            MarkDialog.Result r = MarkDialog.show(parent, "Nueva marca", shown, null, "");
-            if (r != null)
-            {
-                store.add(Mark.fromSelection(scope, part, raw, s, en, r.color(), r.note()));
-            }
-        });
+        JMenuItem add = new JMenuItem("Marcar selección   (" + MarkHotKeys.MARK + ")");
+        add.setEnabled(sel.hasSelection());
+        add.addActionListener(e -> sel.mark(parent, store, false));
         items.add(add);
+
+        JMenuItem quick = new JMenuItem("Marca rápida, último color   (" + MarkHotKeys.QUICK_MARK + ")");
+        quick.setEnabled(sel.hasSelection());
+        quick.addActionListener(e -> sel.mark(parent, store, true));
+        items.add(quick);
 
         JMenuItem edit = new JMenuItem("Editar marca");
         edit.setEnabled(hit != null);

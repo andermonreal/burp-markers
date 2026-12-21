@@ -21,7 +21,14 @@ public final class BurpMarkers implements BurpExtension
         api.userInterface().registerHttpResponseEditorProvider(
                 context -> new MarksEditor(api, store, Mark.Part.RESPONSE, context));
 
+        boolean hotKeys = MarkHotKeys.register(api, store);
+
         api.logging().logToOutput(NAME + " cargada. " + store.size() + " marcas guardadas"
                 + (store.projectScoped ? " en este proyecto." : " en las preferencias de Burp (Community)."));
+        if (hotKeys)
+        {
+            api.logging().logToOutput("Atajos: " + MarkHotKeys.MARK + " marcar selección · "
+                    + MarkHotKeys.QUICK_MARK + " marca rápida.");
+        }
     }
 }
