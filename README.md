@@ -15,18 +15,31 @@ Sustituye el flujo de "captura de pantalla + Flameshot + recuadro rojo": selecci
 - Las marcas se guardan y sobreviven al cerrar y reabrir Burp.
 - Funciona en Repeater, Proxy, Intruder, Logger y cualquier herramienta con editor de mensajes.
 
-## Requisitos
+## Instalación rápida
 
-- Burp Suite Professional o Community **2023.1 o superior** (API Montoya).
-- Para compilar: **JDK 17 o superior**. No hace falta instalar Gradle, el repositorio incluye el wrapper `gradlew`.
+**No hace falta descargar el código ni compilar nada.** Cada versión publicada incluye el archivo `burp-markers.jar` listo para usar.
 
-## Instalación
+1. Ve a la [última Release](https://github.com/andermonreal/burp-markers/releases/latest) y descarga **`burp-markers.jar`** (en el apartado *Assets*).
+2. Abre Burp Suite y ve a **Extensions → Installed → Add**.
+3. En *Extension type* elige **Java**.
+4. En *Extension file (.jar)* selecciona el `burp-markers.jar` descargado y pulsa **Next**.
+5. Comprueba que en la pestaña *Output* aparece `burp-markers cargada…` y que la pestaña *Errors* está vacía.
 
-### 1. Conseguir el JAR
+Listo: ya puedes marcar con **Ctrl+Shift+M**.
 
-**Opción A: descargarlo.** Baja `burp-markers.jar` de la última versión en [Releases](https://github.com/andermonreal/burp-markers/releases/latest) y pasa al paso 2.
+**Requisito:** Burp Suite Professional o Community **2023.1 o superior**. No necesitas instalar Java aparte: Burp ya trae el suyo.
 
-**Opción B: compilarlo.**
+### Actualizar a una versión nueva
+
+1. Descarga el nuevo `burp-markers.jar` de [Releases](https://github.com/andermonreal/burp-markers/releases/latest).
+2. En **Extensions → Installed**, selecciona burp-markers y pulsa **Remove**.
+3. Añade el nuevo JAR con **Add**, como en la instalación.
+
+Las marcas no se pierden: están guardadas en el proyecto de Burp (o en sus preferencias, en Community), no en el JAR.
+
+## Compilar desde el código (opcional)
+
+Solo si quieres modificar la extensión o compilarla tú. Necesitas **JDK 17 o superior**. Gradle no hace falta, porque el repositorio incluye el wrapper `gradlew`.
 
 ```bash
 git clone https://github.com/andermonreal/burp-markers.git
@@ -34,19 +47,15 @@ cd burp-markers
 ./gradlew jar
 ```
 
-En Windows, usa `gradlew.bat jar`.
+En Windows, usa `gradlew.bat jar`. El JAR queda en `build/libs/burp-markers.jar` y se carga en Burp igual que en la instalación rápida.
 
-El JAR queda en `build/libs/burp-markers.jar`.
+Si `gradlew` muestra `JAVA_HOME is not set and no 'java' command could be found`, falta el JDK. En Ubuntu o Debian:
 
-### 2. Cargarlo en Burp Suite
+```bash
+sudo apt install openjdk-21-jdk-headless
+```
 
-1. Abre Burp Suite.
-2. Ve a **Extensions → Installed → Add**.
-3. En *Extension type* elige **Java**.
-4. En *Extension file (.jar)* selecciona `burp-markers.jar` y pulsa **Next**.
-5. En la pestaña *Output* debe aparecer `burp-markers cargada. N marcas guardadas…` y la pestaña *Errors* debe estar vacía.
-
-Para actualizar la extensión tras recompilar, en **Extensions → Installed** desmarca y vuelve a marcar la casilla *Loaded* de burp-markers. Las marcas no se pierden.
+Para recargar la extensión tras recompilar, en **Extensions → Installed** desmarca y vuelve a marcar la casilla *Loaded* de burp-markers.
 
 ## Guía de uso
 
